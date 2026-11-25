@@ -1,5 +1,8 @@
 package nith.daily.videoplayerapp.data
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class CarouselItem(
     val id: String? = null,
     val title: String? = null,

@@ -8,6 +8,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import nith.daily.videoplayerapp.data.CarouselSection
+import nith.daily.videoplayerapp.data.usecase.GetHomeCarouselsUseCase
+import nith.daily.videoplayerapp.data.usecase.ObserveFavoritesUseCase
+import nith.daily.videoplayerapp.data.usecase.ObserveResumePositionsUseCase
+import nith.daily.videoplayerapp.data.usecase.ToggleFavoriteUseCase
 
 sealed interface HomeUiState {
     data object Loading : HomeUiState
