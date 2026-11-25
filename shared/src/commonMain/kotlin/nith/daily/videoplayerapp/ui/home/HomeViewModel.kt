@@ -1,0 +1,47 @@
+package nith.daily.videoplayerapp.ui.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import nith.daily.videoplayerapp.data.CarouselSection
+
+sealed interface HomeUiState {
+    data object Loading : HomeUiState
+    data class Success(val carousels: List<CarouselSection>) : HomeUiState
+    data class Error(val message: String) : HomeUiState
+}
+class HomeViewModel(
+    getHomeCarouselsUseCase: GetHomeCarouselsUseCase,
+    observeFavoritesUseCase: ObserveFavoritesUseCase,
+    observeResumePositionsUseCase: ObserveResumePositionsUseCase,
+    private val toggleFavoriteUseCase: ToggleFavoriteUseCase
+) : ViewModel() {
+    val uiState: StateFlow<HomeUiState> = combine(
+        getHomeCarouselsUseCase(),
+        observeFavoritesUseCase(),
+        observeResumePositionsUseCase()
+    ) { staticCarousels, favoriteIds, resumeMap ->
+        val enriched = staticCarousels.map { section ->
+            section.copy(
+                items = section.items.map { card ->
+                    card.copy(
+                        isFavorite = favoriteIds.contains(card.id),
+                        resumePositionMs = resumeMap[card.id] ?: 0L
+                    )
+                }
+            )
+        }
+        HomeUiState.Success(enriched)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = HomeUiState.Loading
+    )
+    fun onToggleFavorite(videoId: String) {
+        viewModelScope.launch { toggleFavoriteUseCase(videoId) }
+    }
+}
