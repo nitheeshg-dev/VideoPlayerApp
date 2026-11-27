@@ -45,7 +45,7 @@ class HomeViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = HomeUiState.Loading
     )
-    fun onToggleFavorite(videoId: String) {
-        viewModelScope.launch { toggleFavoriteUseCase(videoId) }
+    fun onToggleFavorite(videoId: String, isFav: Boolean) {
+        viewModelScope.launch { toggleFavoriteUseCase(videoId, isFav) }
     }
 }

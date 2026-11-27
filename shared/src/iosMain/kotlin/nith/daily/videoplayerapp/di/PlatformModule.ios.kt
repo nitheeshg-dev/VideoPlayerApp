@@ -7,6 +7,8 @@ import nith.daily.videoplayerapp.data.local.createDataStore
 import nith.daily.videoplayerapp.data.local.db.AppDatabase
 import nith.daily.videoplayerapp.data.local.db.createAppDatabase
 import nith.daily.videoplayerapp.data.local.db.getDatabaseBuilder
+import nith.daily.videoplayerapp.player.IosVideoPlayerController
+import nith.daily.videoplayerapp.player.VideoPlayerController
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import platform.Foundation.NSDocumentDirectory
@@ -30,5 +32,8 @@ actual val platformModule: Module = module {
             )!!
             "${docDir.path}/playback.preferences_pb"
         }
+    }
+    factory<VideoPlayerController> {
+        IosVideoPlayerController()
     }
 }

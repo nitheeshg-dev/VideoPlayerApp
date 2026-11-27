@@ -4,4 +4,8 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "favourites")
-data class FavouriteEntity(@PrimaryKey val vodId: String, val title: String, val posterUrl: String)
+data class FavouriteEntity(
+    @PrimaryKey val vodId: String,
+    val title: String = "",
+    val posterUrl: String = ""
+)

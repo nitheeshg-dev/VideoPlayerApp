@@ -6,5 +6,5 @@ interface FavoritesRepository {
 
     fun observeFavorites(): Flow<Set<String>>
 
-    suspend fun toggleFavorite(videoId: String)
+    suspend fun toggleFavorite(videoId: String, isFav: Boolean)
 }

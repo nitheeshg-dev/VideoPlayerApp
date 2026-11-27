@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 
 class IosVideoPlayerController : VideoPlayerController {
     override val isPlaying: Boolean get() = false
+    override val isBuffering: Boolean get() = false
     override val positionMs: Long get() = 0L
     override val durationMs: Long get() = 0L
     override fun load(url: String, startMs: Long) {}
@@ -13,6 +14,7 @@ class IosVideoPlayerController : VideoPlayerController {
     override fun pause() {}
     override fun seekTo(ms: Long) {}
     override fun release() {}
+    override fun qualitySet(height: Int) {}
 }
 
 @Composable
