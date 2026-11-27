@@ -8,6 +8,9 @@ import kotlinx.serialization.json.Json
 import nith.daily.videoplayerapp.data.impl.FavoritesRepositoryImpl
 import nith.daily.videoplayerapp.data.impl.HomeRepositoryImpl
 import nith.daily.videoplayerapp.data.impl.PlaybackRepositoryImpl
+import nith.daily.videoplayerapp.data.local.db.AppDatabase
+import nith.daily.videoplayerapp.data.local.db.FavouriteDao
+import nith.daily.videoplayerapp.data.local.pref.PlaybackPrefs
 import nith.daily.videoplayerapp.data.repository.FavoritesRepository
 import nith.daily.videoplayerapp.data.repository.HomeRepository
 import nith.daily.videoplayerapp.data.repository.PlaybackRepository
@@ -17,9 +20,13 @@ import nith.daily.videoplayerapp.data.usecase.ObserveResumePositionsUseCase
 import nith.daily.videoplayerapp.data.usecase.ToggleFavoriteUseCase
 import nith.daily.videoplayerapp.ui.home.HomeViewModel
 import nith.daily.videoplayerapp.ui.player.PlayerViewModel
+import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
+import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
+
+expect val platformModule: Module
 
 val viewModelModule = module {
     factoryOf(::HomeViewModel)
@@ -31,14 +38,19 @@ val repositoryModule = module {
         HomeRepositoryImpl()
     }
     single<FavoritesRepository> {
-        FavoritesRepositoryImpl()
+        FavoritesRepositoryImpl(get())
     }
 
     single<PlaybackRepository> {
-        PlaybackRepositoryImpl()
+        PlaybackRepositoryImpl(get())
+    }
+    single<FavouriteDao> {
+        get<AppDatabase>().favouriteDao()
+    }
+    single {
+        PlaybackPrefs(get())
     }
 }
-
 
 val useCaseModule = module {
     factoryOf(::GetHomeCarouselsUseCase)
@@ -58,8 +70,14 @@ val dataModule = module {
         }
     }
 }
-fun initKoin(){
-    startKoin {
-        modules(viewModelModule, dataModule, useCaseModule, repositoryModule)
-    }
+
+fun initKoin(appDeclaration: (KoinApplication.() -> Unit) = {}) = startKoin {
+    appDeclaration()
+    modules(
+        platformModule,
+        viewModelModule,
+        dataModule,
+        useCaseModule,
+        repositoryModule
+    )
 }

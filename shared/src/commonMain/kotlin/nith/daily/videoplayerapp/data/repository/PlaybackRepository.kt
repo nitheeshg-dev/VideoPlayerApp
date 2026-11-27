@@ -7,7 +7,7 @@ interface PlaybackRepository {
     fun observeResumePositions(): Flow<Map<String, Long>>
 
     suspend fun saveResumePosition(
-        videoId: String,
+        contentId:String,
         positionMs: Long
     )
 }

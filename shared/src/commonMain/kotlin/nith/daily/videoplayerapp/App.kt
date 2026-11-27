@@ -15,7 +15,7 @@ import nith.daily.videoplayerapp.ui.splash.SplashScreen
 
 @Serializable object Splash
 @Serializable object Home
-@Serializable data class Player(val id: String)
+@Serializable data class Player(val id: String, val streamUrl:String, val startMs:Long)
 
 @Composable
 //@Preview
@@ -28,11 +28,11 @@ fun App() {
             }
             composable<Home> {
                 HomeScreen({ id ->
-                    navGraph.navigate(Player(id))
+                    navGraph.navigate(id)
                 })
             }
             composable<Player> { entry ->
-                PlayerScreen(entry.toRoute<Player>().id, onBack = { navGraph.popBackStack() })
+                PlayerScreen(entry.toRoute<Player>(), onBack = { navGraph.popBackStack() })
             }
         }
     }

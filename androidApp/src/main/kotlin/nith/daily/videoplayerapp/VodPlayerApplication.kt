@@ -6,6 +6,6 @@ import nith.daily.videoplayerapp.di.initKoin
 class VodPlayerApplication: Application() {
     override fun onCreate() {
         super.onCreate()
-        initKoin()
+        initKoin(this)
     }
 }

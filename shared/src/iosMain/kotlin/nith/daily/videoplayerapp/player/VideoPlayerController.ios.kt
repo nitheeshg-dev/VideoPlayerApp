@@ -1,0 +1,25 @@
+package nith.daily.videoplayerapp.player
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+
+class IosVideoPlayerController : VideoPlayerController {
+    override val isPlaying: Boolean get() = false
+    override val positionMs: Long get() = 0L
+    override val durationMs: Long get() = 0L
+    override fun load(url: String, startMs: Long) {}
+    override fun play() {}
+    override fun pause() {}
+    override fun seekTo(ms: Long) {}
+    override fun release() {}
+}
+
+@Composable
+actual fun rememberVideoPlayerController(): VideoPlayerController {
+    return remember { IosVideoPlayerController() }
+}
+
+@Composable
+actual fun VideoSurface(controller: VideoPlayerController, modifier: Modifier) {
+}
