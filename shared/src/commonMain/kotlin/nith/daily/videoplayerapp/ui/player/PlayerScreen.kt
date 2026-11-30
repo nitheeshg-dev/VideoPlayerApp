@@ -9,14 +9,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -45,12 +46,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.times
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
-import nith.daily.videoplayerapp.MockData.qualities
-import nith.daily.videoplayerapp.Player
+import nith.daily.videoplayerapp.navigation.AppRoute
 import nith.daily.videoplayerapp.player.VideoSurface
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -59,6 +60,7 @@ import videoplayerapp.shared.generated.resources.back_icon
 import videoplayerapp.shared.generated.resources.forward_ten_icon
 import videoplayerapp.shared.generated.resources.ic_fullscreen
 import videoplayerapp.shared.generated.resources.ic_fullscreen_exit
+import videoplayerapp.shared.generated.resources.ic_subtitles
 import videoplayerapp.shared.generated.resources.ic_video_quality
 import videoplayerapp.shared.generated.resources.pause_icon
 import videoplayerapp.shared.generated.resources.play_icon
@@ -70,7 +72,7 @@ private const val SKIP_MS = 10_000L
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerScreen(
-    player: Player,
+    player: AppRoute.Player,
     onBack: () -> Unit,
     playerViewModel: PlayerViewModel = koinViewModel()
 ) {
@@ -80,39 +82,45 @@ fun PlayerScreen(
     var duration by retain { mutableLongStateOf(0L) }
     var playing by retain { mutableStateOf(false) }
     var isSeeking by retain { mutableStateOf(false) }
-    var isFullscreen by remember { mutableStateOf(false) }
+    var isFullscreen by retain { mutableStateOf(false) }
     var isExiting by remember { mutableStateOf(false) }
-    val currentVal = remember { mutableStateOf(0f) }
-    var showQualityDialog by remember {
-        mutableStateOf(false)
-    }
+    var sliderFraction by remember { mutableStateOf(0f) }
+    var showSubtitleDialog by remember { mutableStateOf(false) }
+    var selectedSubTitle by retain { mutableStateOf("") }
+    var selectedQuality by retain { mutableStateOf(-1) }
+    var urlExceptionTriggered by retain { mutableStateOf(false) }
     var isPlayerUiVisible by retain {
         mutableStateOf(false)
     }
-    val sliderState: SliderState = remember {
-        SliderState(
-            value = if (duration > 0) currentPosition.toFloat() / duration.toFloat() else 0f,
-            valueRange = 0f..1f,
-            onValueChangeFinished = {
-                val target = (currentVal.value * duration).toLong()
-                controller.seekTo(target)
-                currentPosition = target
-            }
-        )
+    val setFullscreen = rememberFullscreenHandler()
+    LaunchedEffect(isFullscreen) {
+        setFullscreen(isFullscreen)
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     val observer = LifecycleEventObserver { _, event ->
         when (event) {
-            Lifecycle.Event.ON_STOP -> controller.pause()
-            Lifecycle.Event.ON_RESUME -> controller.play()
+            Lifecycle.Event.ON_STOP -> {
+                controller.pause()
+                if (currentPosition > 0) {
+                    playerViewModel.save(player.videoId, if (currentPosition < duration - 10000) currentPosition else 0L)
+                }
+            }
+            Lifecycle.Event.ON_RESUME -> {
+                controller.play()
+                if (!isSeeking) {
+                    currentPosition = controller.positionMs
+                    duration = controller.durationMs
+                }
+            }
             else -> Unit
         }
     }
 
-    LaunchedEffect(player.id) {
+    LaunchedEffect(player.videoId) {
         if (!playerViewModel.isLoaded) {
             isPlayerUiVisible = true
-            controller.load(player.streamUrl, player.startMs)
+            val startPosMs = playerViewModel.getCurrentContentResumeMs(player.videoId)?:player.startPositionMs
+            controller.load(player.streamUrl, startPosMs)
             playerViewModel.isLoaded = true
         }
         isBuffering = true
@@ -120,31 +128,31 @@ fun PlayerScreen(
 
     LaunchedEffect(Unit) {
         while (true) {
-            delay(500.milliseconds)
+            delay(100.milliseconds)
             if (!isSeeking) {
                 currentPosition = controller.positionMs
             }
             duration = controller.durationMs
             playing = controller.isPlaying
             isBuffering = controller.isBuffering
+            urlExceptionTriggered
         }
     }
-    LaunchedEffect(isPlayerUiVisible, isSeeking, playing){
+    LaunchedEffect(isPlayerUiVisible, isSeeking, playing) {
         delay(5000L.milliseconds)
-        if(!isSeeking) {
+        if (!isSeeking) {
             isPlayerUiVisible = false
         }
     }
 
-        currentVal.value = sliderState.value
-
     LaunchedEffect(currentPosition, duration) {
-        if (duration > 0) {
-            val targetFraction = currentPosition.toFloat() / duration.toFloat()
-            val diff = sliderState.value - targetFraction
-            if (diff > 0.01f || diff < -0.01f) {
-                sliderState.value = targetFraction
-            }
+        if (!isSeeking && duration > 0) {
+            sliderFraction = (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+        }
+        if (duration > 0 && currentPosition >= duration - 500L) {
+            controller.seekTo(0)
+            controller.pause()
+            isPlayerUiVisible = true
         }
     }
 
@@ -159,14 +167,7 @@ fun PlayerScreen(
     lifecycleOwner.lifecycle.addObserver(observer)
     DisposableEffect(Unit) {
         onDispose {
-            val pos = try {
-                controller.positionMs
-            } catch (_: Exception) {
-                0L
-            }
-            if (pos > 0) {
-                playerViewModel.save(player.id, if (pos < duration - 10000) pos else 0L)
-            }
+            setFullscreen(false)
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
@@ -175,12 +176,13 @@ fun PlayerScreen(
         Modifier.fillMaxSize().background(Color.Black)
     ) {
         if (!isExiting) {
-            VideoSurface(controller, Modifier.fillMaxSize().clickable(
-                interactionSource = null,
-                indication = null
-            ) {
-                isPlayerUiVisible = !isPlayerUiVisible
-            })
+            VideoSurface(
+                controller, Modifier.fillMaxSize().clickable(
+                    interactionSource = null,
+                    indication = null
+                ) {
+                    isPlayerUiVisible = !isPlayerUiVisible
+                })
         }
 
         if (isBuffering) {
@@ -195,7 +197,7 @@ fun PlayerScreen(
                 )
             }
         }
-        if (isPlayerUiVisible){
+        if (isPlayerUiVisible) {
             IconButton(
                 onClick = {
                     if (!isExiting) {
@@ -216,6 +218,67 @@ fun PlayerScreen(
             visible = isPlayerUiVisible,
             enter = fadeIn(),
             exit = fadeOut(),
+            modifier = Modifier.align(Alignment.Center)
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(
+                    24.dp,
+                    alignment = Alignment.CenterHorizontally
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                IconButton(
+                    {
+                        val t =
+                            (controller.positionMs - SKIP_MS).coerceAtLeast(0); controller.seekTo(
+                        t
+                    ); currentPosition =
+                        t
+                    },
+                    Modifier.size(64.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.rewind_ten_icon),
+                        "Rewind 10s",
+                        Modifier.size(30.dp),
+                        tint = Color.White
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                FilledIconButton({
+                    if (playing) controller.pause() else controller.play(); playing = !playing
+                }, Modifier.size(44.dp)) {
+                    Icon(
+                        painter = painterResource(if (playing) Res.drawable.pause_icon else Res.drawable.play_icon),
+                        "play/pause",
+                        Modifier.size(20.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                IconButton(
+                    {
+                        val t =
+                            (controller.positionMs + SKIP_MS).coerceAtMost(duration); controller.seekTo(
+                        t
+                    ); currentPosition = t
+                    },
+                    Modifier.size(64.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.forward_ten_icon),
+                        "Forward 10s",
+                        Modifier.size(30.dp),
+                        tint = Color.White
+                    )
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = isPlayerUiVisible,
+            enter = fadeIn(),
+            exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
 
@@ -231,11 +294,22 @@ fun PlayerScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = formatDuration((sliderState.value * duration).toLong()),
+                        text = formatDuration(currentPosition),
                         color = Color.White
                     )
                     Slider(
-                        state = sliderState,
+                        value = sliderFraction,
+                        onValueChange = { newValue ->
+                            isSeeking = true
+                            sliderFraction = newValue
+                            if (duration > 0) {
+                                currentPosition = (newValue * duration).toLong()
+                            }
+                        },
+                        onValueChangeFinished = {
+                            controller.seekTo(currentPosition)
+                            isSeeking = false
+                        },
                         modifier = Modifier.weight(1f),
                         thumb = {
                             Box(
@@ -292,49 +366,8 @@ fun PlayerScreen(
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                    IconButton(
-                        {
-                            val t =
-                                (controller.positionMs - SKIP_MS).coerceAtLeast(0); controller.seekTo(
-                            t
-                        ); currentPosition =
-                            t
-                        },
-                        Modifier.size(64.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(Res.drawable.rewind_ten_icon),
-                            "Rewind 10s",
-                            Modifier.size(30.dp),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    FilledIconButton({
-                        if (playing) controller.pause() else controller.play(); playing = !playing
-                    }, Modifier.size(44.dp)) {
-                        Icon(
-                            painter = painterResource(if (playing) Res.drawable.pause_icon else Res.drawable.play_icon),
-                            "play/pause",
-                            Modifier.size(20.dp)
-                        )
-                    }
-                    IconButton(
-                        {
-                            val t =
-                                (controller.positionMs + SKIP_MS).coerceAtMost(duration); controller.seekTo(
-                            t
-                        ); currentPosition = t
-                        },
-                        Modifier.size(64.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(Res.drawable.forward_ten_icon),
-                            "Forward 10s",
-                            Modifier.size(30.dp),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
                     Box {
+                        var showQualityDialog by remember { mutableStateOf(false) }
                         IconButton(
                             onClick = {
                                 showQualityDialog = true
@@ -345,20 +378,90 @@ fun PlayerScreen(
                                 contentDescription = "Quality"
                             )
                         }
+                        val availableQualities = controller.availableQualities
                         DropdownMenu(
                             expanded = showQualityDialog,
                             onDismissRequest = {
                                 showQualityDialog = false
                             },
                             Modifier.background(MaterialTheme.colorScheme.surface)
+                                .heightIn(max = minOf(availableQualities.size * 60.dp, 200.dp))
                         ) {
-                            qualities.forEach { quality ->
+                            if (availableQualities.isEmpty()) {
                                 DropdownMenuItem(
-                                    text = { Text(quality.label) },
+                                    text = { Text("Auto", color = Color.Cyan) },
                                     onClick = {
-                                        controller.qualitySet(quality.height)
+                                        controller.qualitySet(-1)
+                                        showQualityDialog = false
                                     }
                                 )
+                            } else {
+                                availableQualities.forEach { quality ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                quality.label,
+                                                color = if (selectedQuality == quality.height) Color.Cyan else Color.Black
+                                            )
+                                        },
+                                        onClick = {
+                                            selectedQuality = quality.height
+                                            controller.qualitySet(quality.height)
+                                            showQualityDialog = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Box {
+
+                        IconButton(
+                            onClick = {
+                                showSubtitleDialog = true
+                            }
+                        ) {
+                            Icon(
+                                painter = painterResource(Res.drawable.ic_subtitles),
+                                contentDescription = "Subtitles"
+                            )
+                        }
+                        val availableSubtitles = controller.availableSubtitles
+                        DropdownMenu(
+                            expanded = showSubtitleDialog,
+                            onDismissRequest = {
+                                showSubtitleDialog = false
+
+                            },
+                            Modifier.background(MaterialTheme.colorScheme.surface)
+                                .heightIn(max = minOf(availableSubtitles.size * 60.dp, 200.dp))
+                        ) {
+                            if (availableSubtitles.isEmpty()) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            "No Subtitles",
+                                            color = Color.Cyan
+                                        )
+                                    },
+                                    onClick = { showSubtitleDialog = false }
+                                )
+                            } else {
+                                availableSubtitles.forEach { subtitle ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                subtitle.name,
+                                                color = if (selectedSubTitle == subtitle.id || subtitle.isDefaultSelected) Color.Cyan else Color.Black
+                                            )
+                                        },
+                                        onClick = {
+                                            selectedSubTitle = subtitle.id
+                                            controller.selectSubtitle(subtitle)
+                                            showSubtitleDialog = false
+                                        }
+                                    )
+                                }
                             }
                         }
                     }

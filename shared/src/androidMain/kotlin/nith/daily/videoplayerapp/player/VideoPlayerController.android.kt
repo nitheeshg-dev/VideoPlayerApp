@@ -1,17 +1,27 @@
 package nith.daily.videoplayerapp.player
 
 import android.content.Context
+import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import nith.daily.videoplayerapp.data.SubtitleTrack
+import nith.daily.videoplayerapp.data.VideoQuality
+import nith.daily.videoplayerapp.shared.R
 
-class AndroidVideoPlayerController(context: Context) : VideoPlayerController {
-    val player = ExoPlayer.Builder(context).build()
+class AndroidVideoPlayerController(private val appContext: Context) : VideoPlayerController {
+    val player = ExoPlayer.Builder(appContext).build()
     private var isReleased = false
 
     override val isPlaying: Boolean
@@ -21,15 +31,92 @@ class AndroidVideoPlayerController(context: Context) : VideoPlayerController {
         get() {
             if (isReleased) return false
             val state = player.playbackState
-            return state == androidx.media3.common.Player.STATE_BUFFERING ||
-                   (state == androidx.media3.common.Player.STATE_IDLE && player.playWhenReady)
+            return state == Player.STATE_BUFFERING ||
+                   (state == Player.STATE_IDLE && player.playWhenReady)
         }
+
+    fun errorDetails(){
+        player.addListener(
+            object : Player.Listener {
+                @OptIn(UnstableApi::class)
+                override fun onPlayerError(error: PlaybackException) {
+                    val cause = error.cause
+
+                    if (cause is HttpDataSource.InvalidResponseCodeException) {
+                        println("HTTP Code: ${cause.responseCode}")
+                        println("Headers: ${cause.headerFields}")
+                    }
+
+                    error.printStackTrace()
+                }
+            }
+        )
+
+    }
 
     override val positionMs: Long
         get() = if (isReleased) 0L else player.currentPosition
 
     override val durationMs: Long
         get() = if (isReleased) 0L else player.duration.coerceAtLeast(0L)
+
+    override val availableQualities: List<VideoQuality>
+        get() {
+            if (isReleased) return emptyList()
+            val qualities = mutableMapOf<Int, VideoQuality>()
+            qualities[-1] = VideoQuality(appContext.getString(R.string.auto_text), -1)
+            val tracks = player.currentTracks
+            for (group in tracks.groups) {
+                if (group.type == C.TRACK_TYPE_VIDEO) {
+                    for (i in 0 until group.length) {
+                        if (group.isTrackSupported(i)) {
+                            val format = group.getTrackFormat(i)
+                            val height = format.height
+                            if (height > 0) {
+                                val label = "${height}p"
+                                qualities[height] = VideoQuality(label, height)
+                            }
+                        }
+                    }
+                }
+            }
+            return qualities.values.sortedWith ( compareByDescending<VideoQuality> { it.height == -1 }.thenByDescending { it.height })
+        }
+
+    override val availableSubtitles: List<SubtitleTrack>
+        get() {
+            if (isReleased) return emptyList()
+            val list = mutableListOf<SubtitleTrack>()
+            list.add(SubtitleTrack(id = "off", name = appContext.getString(R.string.off_text), isOff = true))
+            val tracks = player.currentTracks
+            for ((groupIndex, element) in tracks.groups.withIndex()) {
+                val group = element
+                if (group.type == C.TRACK_TYPE_TEXT) {
+                    for (trackIndex in 0 until group.length) {
+                        var defaultSelectedId = ""
+                        if (group.isTrackSelected(trackIndex)){
+                            defaultSelectedId = "$groupIndex-$trackIndex"
+                        }
+                        if (group.isTrackSupported(trackIndex)) {
+                            val format = group.getTrackFormat(trackIndex)
+                            val name = format.label ?: format.language ?: "Subtitle ${list.size}"
+                            val id = "$groupIndex-$trackIndex"
+                            list.add(
+                                SubtitleTrack(
+                                    id = id,
+                                    name = name,
+                                    groupIndex = groupIndex,
+                                    trackIndex = trackIndex,
+                                    isOff = false,
+                                    isDefaultSelected = id == defaultSelectedId
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+            return list
+        }
 
     override fun load(url: String, startMs: Long) {
         if (isReleased || url.isBlank()) return
@@ -69,11 +156,29 @@ class AndroidVideoPlayerController(context: Context) : VideoPlayerController {
         val parametersManual = player.trackSelectionParameters.buildUpon()
             .setMaxVideoSize(Int.MAX_VALUE, height)
             .build()
-        val parametersAuto =player.trackSelectionParameters.buildUpon()
+        val parametersAuto = player.trackSelectionParameters.buildUpon()
             .clearVideoSizeConstraints()
             .build()
 
-            player.trackSelectionParameters = if (height == -1) parametersAuto else parametersManual
+        player.trackSelectionParameters = if (height == -1) parametersAuto else parametersManual
+    }
+
+    override fun selectSubtitle(subtitle: SubtitleTrack?) {
+        if (isReleased) return
+        val builder = player.trackSelectionParameters.buildUpon()
+        if (subtitle == null || subtitle.isOff) {
+            builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+        } else {
+            builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            val tracks = player.currentTracks
+            if (subtitle.groupIndex >= 0 && subtitle.groupIndex < tracks.groups.size) {
+                val group = tracks.groups[subtitle.groupIndex]
+                val override = TrackSelectionOverride(group.mediaTrackGroup, listOf(subtitle.trackIndex))
+                builder.addOverride(override)
+            }
+        }
+        player.trackSelectionParameters = builder.build()
     }
 }
 

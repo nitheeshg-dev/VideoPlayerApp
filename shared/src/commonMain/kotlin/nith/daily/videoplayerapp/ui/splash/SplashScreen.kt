@@ -15,6 +15,6 @@ import kotlin.time.Duration.Companion.milliseconds
 fun SplashScreen(onDone: () -> Unit) {
     LaunchedEffect(Unit) { delay(1500.milliseconds); onDone() }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("VOD", style = MaterialTheme.typography.displayLarge)
+        Text("VOD Player", style = MaterialTheme.typography.displayLarge)
     }
 }

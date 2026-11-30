@@ -47,10 +47,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
-import nith.daily.videoplayerapp.Player
 import nith.daily.videoplayerapp.data.CarouselItem
 import nith.daily.videoplayerapp.data.CarouselSection
 import nith.daily.videoplayerapp.data.SectionType
+import nith.daily.videoplayerapp.navigation.AppRoute
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 import videoplayerapp.shared.generated.resources.Res
@@ -58,11 +58,20 @@ import videoplayerapp.shared.generated.resources.ic_favorite
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
-fun HomeScreen(onItemClick: (Player) -> Unit, homeViewModel: HomeViewModel = koinViewModel()) {
+fun HomeScreen(
+    onItemClick: (AppRoute.Player) -> Unit,
+    homeViewModel: HomeViewModel = koinViewModel()
+) {
     val state by homeViewModel.uiState.collectAsState()
     when (state) {
         HomeUiState.Loading -> {
-            Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+            Box(Modifier.fillMaxSize(), Alignment.Center) {
+                CircularProgressIndicator(
+                    strokeWidth = 4.dp,
+                    color = Color.Cyan,
+                    modifier = Modifier.size(50.dp)
+                )
+            }
         }
 
         is HomeUiState.Error -> TODO()
@@ -102,8 +111,8 @@ fun HomeScreen(onItemClick: (Player) -> Unit, homeViewModel: HomeViewModel = koi
 }
 
 @Composable
-private fun Banner(items: List<CarouselItem>, onClick: (Player) -> Unit) {
-    val autoScrollEnabled = false
+private fun Banner(items: List<CarouselItem>, onClick: (AppRoute.Player) -> Unit) {
+    val autoScrollEnabled = true
     val startPage = Int.MAX_VALUE / 2
     val pager = rememberPagerState(
         initialPage = startPage,
@@ -137,10 +146,11 @@ private fun Banner(items: List<CarouselItem>, onClick: (Player) -> Unit) {
                         indication = LocalIndication.current,
                         interactionSource = remember { MutableInteractionSource() }) {
                         onClick(
-                            Player(
-                                item.id ?: "",
-                                item.streamUrl ?: "",
-                                item.resumePositionMs
+                            AppRoute.Player(
+                                videoId = item.id ?: "",
+                                title = item.title ?: "",
+                                streamUrl = item.streamUrl ?: "",
+                                startPositionMs = item.resumePositionMs
                             )
                         )
                     }
@@ -172,7 +182,8 @@ private fun Banner(items: List<CarouselItem>, onClick: (Player) -> Unit) {
         Spacer(modifier = Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.Center) {
             repeat(items.size) { index ->
-                    val color = if ((pager.currentPage % items.size) == index) Color.Magenta else Color.Gray
+                val color =
+                    if ((pager.currentPage % items.size) == index) Color.Magenta else Color.Gray
                 Box(
                     modifier = Modifier.padding(horizontal = 4.dp).size(8.dp).clip(
                         RoundedCornerShape(50)
@@ -183,13 +194,12 @@ private fun Banner(items: List<CarouselItem>, onClick: (Player) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Rail(
     section: CarouselSection,
     ratio: Float,
     cardWidth: Dp,
-    onClick: (Player) -> Unit,
+    onClick: (AppRoute.Player) -> Unit,
     onLongClick: (String, Boolean) -> Unit
 ) {
     Column {
@@ -205,19 +215,20 @@ private fun Rail(
             items(section.items, key = { it.id ?: "0" }) { item ->
                 Column(
                     Modifier.width(cardWidth).combinedClickable(
-                    onLongClick = {
-                        onLongClick(item.id ?: "", item.isFavorite)
-                    }, enabled = true,
-                    onClick = {
-                        onClick(
-                            Player(
-                                item.id ?: "",
-                                item.streamUrl ?: "",
-                                item.resumePositionMs
+                        onLongClick = {
+                            onLongClick(item.id ?: "", item.isFavorite)
+                        }, enabled = true,
+                        onClick = {
+                            onClick(
+                                AppRoute.Player(
+                                    videoId = item.id ?: "",
+                                    title = item.title ?: "",
+                                    streamUrl = item.streamUrl ?: "",
+                                    startPositionMs = item.resumePositionMs
+                                )
                             )
-                        )
-                    }
-                )) {
+                        }
+                    )) {
                     Box {
                         AsyncImage(
                             item.imageUrl, item.title,
@@ -231,7 +242,7 @@ private fun Rail(
                                 contentDescription = null,
                                 modifier = Modifier.align(Alignment.TopEnd)
                                     .offset(x = ((-6).dp), y = 2.dp),
-                                tint = MaterialTheme.colorScheme.error
+                                tint = Color.Magenta
                             )
                         }
                     }

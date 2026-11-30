@@ -57,6 +57,10 @@ kotlin {
             implementation(libs.media3.ui)
             implementation(libs.media3.session)
             implementation(libs.paging.compose)
+            implementation(libs.media3.ui.compose)
+            implementation(libs.media3.exoplayer.hls)
+            implementation(libs.media3.exoplayer.dash)
+            implementation(libs.media3.exoplayer.rtsp)
         }
         commonMain.dependencies {
             implementation(libs.datastore.preferences)
@@ -72,8 +76,6 @@ kotlin {
             implementation(libs.koin.compose.viewmodel)
 
             implementation(libs.coroutines.core)
-            implementation(libs.media3.ui.compose)
-            implementation(libs.media3.exoplayer.hls)
 
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.content.negotiation)
