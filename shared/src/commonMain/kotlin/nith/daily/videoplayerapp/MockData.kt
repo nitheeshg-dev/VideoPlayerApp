@@ -95,7 +95,7 @@ object MockData {
       "layoutType": "LANDSCAPE",
       "items": [
         {
-          "id": "vid_bipbop",
+          "id": "vid_elephants",
           "title": "Apple Advanced HLS (Multi-Audio & Subtitles)",
           "subtitle": "Test Audio & Subtitle Track Selector",
           "imageUrl": "$urlOne",

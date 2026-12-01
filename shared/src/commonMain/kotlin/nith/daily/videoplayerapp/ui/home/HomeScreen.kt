@@ -1,10 +1,8 @@
 package nith.daily.videoplayerapp.ui.home
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,6 +53,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 import videoplayerapp.shared.generated.resources.Res
 import videoplayerapp.shared.generated.resources.ic_favorite
+import videoplayerapp.shared.generated.resources.ic_favorite_unselect
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -91,7 +90,7 @@ fun HomeScreen(
                             16f / 9f,
                             240.dp,
                             onItemClick,
-                            onLongClick = { id, isFav ->
+                            onFavoriteClick = { id, isFav ->
                                 homeViewModel.onToggleFavorite(id, isFav)
                             })
 
@@ -100,7 +99,7 @@ fun HomeScreen(
                             2f / 3f,
                             140.dp,
                             onItemClick,
-                            onLongClick = { id, isFav ->
+                            onFavoriteClick = { id, isFav ->
                                 homeViewModel.onToggleFavorite(id, isFav)
                             })
                     }
@@ -200,7 +199,7 @@ private fun Rail(
     ratio: Float,
     cardWidth: Dp,
     onClick: (AppRoute.Player) -> Unit,
-    onLongClick: (String, Boolean) -> Unit
+    onFavoriteClick: (String, Boolean) -> Unit
 ) {
     Column {
         Text(
@@ -214,21 +213,16 @@ private fun Rail(
         ) {
             items(section.items, key = { it.id ?: "0" }) { item ->
                 Column(
-                    Modifier.width(cardWidth).combinedClickable(
-                        onLongClick = {
-                            onLongClick(item.id ?: "", item.isFavorite)
-                        }, enabled = true,
-                        onClick = {
-                            onClick(
-                                AppRoute.Player(
-                                    videoId = item.id ?: "",
-                                    title = item.title ?: "",
-                                    streamUrl = item.streamUrl ?: "",
-                                    startPositionMs = item.resumePositionMs
-                                )
+                    Modifier.width(cardWidth).clickable {
+                        onClick(
+                            AppRoute.Player(
+                                videoId = item.id ?: "",
+                                title = item.title ?: "",
+                                streamUrl = item.streamUrl ?: "",
+                                startPositionMs = item.resumePositionMs
                             )
-                        }
-                    )) {
+                        )
+                    }) {
                     Box {
                         AsyncImage(
                             item.imageUrl, item.title,
@@ -236,15 +230,18 @@ private fun Rail(
                                 .clip(RoundedCornerShape(8.dp)),
                             contentScale = ContentScale.Crop
                         )
-                        if (item.isFavorite) {
-                            Icon(
-                                painter = painterResource(Res.drawable.ic_favorite),
-                                contentDescription = null,
-                                modifier = Modifier.align(Alignment.TopEnd)
-                                    .offset(x = ((-6).dp), y = 2.dp),
-                                tint = Color.Magenta
-                            )
-                        }
+                        Icon(
+                            painter = painterResource(if (item.isFavorite)
+                                Res.drawable.ic_favorite
+                            else
+                                Res.drawable.ic_favorite_unselect),
+                            contentDescription = null,
+                            modifier = Modifier.align(Alignment.TopEnd)
+                                .offset(x = ((-6).dp), y = 2.dp).clickable {
+                                    onFavoriteClick(item.id ?: "", item.isFavorite)
+                                },
+                            tint = Color.Unspecified
+                        )
                     }
 
                     Text(
