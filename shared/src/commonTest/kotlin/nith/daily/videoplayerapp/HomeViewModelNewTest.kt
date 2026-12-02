@@ -5,12 +5,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import nith.daily.videoplayerapp.data.CarouselItem
 import nith.daily.videoplayerapp.data.CarouselSection
 import nith.daily.videoplayerapp.data.SectionType
+import nith.daily.videoplayerapp.data.local.db.FavouriteEntity
 import nith.daily.videoplayerapp.data.repository.HomeRepository
 import nith.daily.videoplayerapp.data.repository.FavoritesRepository
 import nith.daily.videoplayerapp.data.repository.PlaybackRepository
@@ -34,13 +36,15 @@ class HomeViewModelNewTest {
     }
 
     private class FakeFavoritesRepository : FavoritesRepository {
-        val favorites = MutableStateFlow<Set<String>>(emptySet())
-        override fun observeFavorites(): Flow<Set<String>> = favorites
-        override suspend fun toggleFavorite(videoId: String, isFav: Boolean) {
+        val favoriteEntities = MutableStateFlow<List<FavouriteEntity>>(emptyList())
+        override fun observeFavorites(): Flow<Set<String>> =
+            favoriteEntities.map { list -> list.map { it.vodId }.toSet() }
+        override fun observeFavoriteEntities(): Flow<List<FavouriteEntity>> = favoriteEntities
+        override suspend fun toggleFavorite(favInfo: FavouriteEntity, isFav: Boolean) {
             if (isFav) {
-                favorites.value += videoId
+                favoriteEntities.value = favoriteEntities.value.filterNot { it.vodId == favInfo.vodId }
             } else {
-                favorites.value -= videoId
+                favoriteEntities.value = favoriteEntities.value + favInfo
             }
         }
     }
@@ -71,7 +75,8 @@ class HomeViewModelNewTest {
         val favRepo = FakeFavoritesRepository()
         val playRepo = FakePlaybackRepository()
 
-        favRepo.favorites.value = setOf("c1One")
+        val entity = FavouriteEntity(vodId = "c1One", title = "Test Item", posterUrl = "image url", playBackUrl = "streamUrl")
+        favRepo.favoriteEntities.value = listOf(entity)
         playRepo.positions.value = mapOf("c1One" to 1234L)
 
         val viewModel = HomeViewModel(
@@ -92,13 +97,13 @@ class HomeViewModelNewTest {
             assertEquals(true, successState.carousels[0].items[0].isFavorite)
             assertEquals(1234L, successState.carousels[0].items[0].resumePositionMs)
 
-            // Test toggling favorite off
-            viewModel.onToggleFavorite("c1One", false)
+            // Test toggling favorite off (isFav = true -> removes from DB)
+            viewModel.onToggleFavorite(entity, true)
             val updatedState = awaitItem() as HomeUiState.Success
             assertEquals(false, updatedState.carousels[0].items[0].isFavorite)
 
-            // Test toggling favorite on
-            viewModel.onToggleFavorite("c1One", true)
+            // Test toggling favorite on (isFav = false -> adds to DB)
+            viewModel.onToggleFavorite(entity, false)
             val finalState = awaitItem() as HomeUiState.Success
             assertEquals(true, finalState.carousels[0].items[0].isFavorite)
         }

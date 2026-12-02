@@ -48,6 +48,7 @@ import kotlinx.coroutines.delay
 import nith.daily.videoplayerapp.data.CarouselItem
 import nith.daily.videoplayerapp.data.CarouselSection
 import nith.daily.videoplayerapp.data.SectionType
+import nith.daily.videoplayerapp.data.local.db.FavouriteEntity
 import nith.daily.videoplayerapp.navigation.AppRoute
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -73,7 +74,30 @@ fun HomeScreen(
             }
         }
 
-        is HomeUiState.Error -> TODO()
+        is HomeUiState.Error -> {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Failed to load home content",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    println("nitheeshasasa ${(state as HomeUiState.Error).message}")
+                    Text(
+                        text = (state as HomeUiState.Error).message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
         is HomeUiState.Success -> {
             LazyColumn(
                 Modifier.fillMaxSize().statusBarsPadding(),
@@ -83,6 +107,7 @@ fun HomeScreen(
                 items(
                     (state as HomeUiState.Success).carousels,
                     key = { it.railId ?: "" }) { section ->
+                    println("nitheeshasasa > ${section.layoutType}")
                     when (section.layoutType) {
                         SectionType.HERO_BANNER -> Banner(section.items, onItemClick)
                         SectionType.LANDSCAPE -> Rail(
@@ -90,8 +115,8 @@ fun HomeScreen(
                             16f / 9f,
                             240.dp,
                             onItemClick,
-                            onFavoriteClick = { id, isFav ->
-                                homeViewModel.onToggleFavorite(id, isFav)
+                            onFavoriteClick = { favInfo, isFav ->
+                                homeViewModel.onToggleFavorite(favInfo, isFav)
                             })
 
                         SectionType.PORTRAIT -> Rail(
@@ -99,9 +124,22 @@ fun HomeScreen(
                             2f / 3f,
                             140.dp,
                             onItemClick,
-                            onFavoriteClick = { id, isFav ->
-                                homeViewModel.onToggleFavorite(id, isFav)
+                            onFavoriteClick = { favInfo, isFav ->
+                                homeViewModel.onToggleFavorite(favInfo, isFav)
                             })
+
+                        SectionType.FAV_LANDSCAPE -> {
+                            if (section.items.isNotEmpty()) {
+                                Rail(
+                                    section,
+                                    16f / 9f,
+                                    240.dp,
+                                    onItemClick,
+                                    onFavoriteClick = { favInfo, isFav ->
+                                        homeViewModel.onToggleFavorite(favInfo, isFav)
+                                    })
+                            }
+                        }
                     }
                 }
             }
@@ -111,6 +149,8 @@ fun HomeScreen(
 
 @Composable
 private fun Banner(items: List<CarouselItem>, onClick: (AppRoute.Player) -> Unit) {
+    if (items.isEmpty()) return
+
     val autoScrollEnabled = true
     val startPage = Int.MAX_VALUE / 2
     val pager = rememberPagerState(
@@ -199,7 +239,7 @@ private fun Rail(
     ratio: Float,
     cardWidth: Dp,
     onClick: (AppRoute.Player) -> Unit,
-    onFavoriteClick: (String, Boolean) -> Unit
+    onFavoriteClick: (FavouriteEntity, Boolean) -> Unit
 ) {
     Column {
         Text(
@@ -211,7 +251,7 @@ private fun Rail(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(section.items, key = { it.id ?: "0" }) { item ->
+            items(section.items, key = { "${section.railId}_${it.id}" }) { item ->
                 Column(
                     Modifier.width(cardWidth).clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -244,7 +284,7 @@ private fun Rail(
                                 .offset(x = ((-6).dp), y = 2.dp).clickable(
                                     interactionSource = remember { MutableInteractionSource() },indication = null,
                                     onClick = {
-                                        onFavoriteClick(item.id ?: "", item.isFavorite)
+                                        onFavoriteClick(FavouriteEntity(item.id ?: "", item.title?:"", item.imageUrl?:"", item.streamUrl?:""), item.isFavorite)
                                     }),
                             tint = Color.Unspecified
                         )

@@ -53,6 +53,13 @@ object MockData {
       "layoutType": "PORTRAIT",
       "items": [
         {
+          "id": "vid_elephantss",
+          "title": "Apple Advanced HLS (Multi-Audio & Subtitles)",
+          "subtitle": "Test Audio & Subtitle Track Selector",
+          "imageUrl": "$urlOne",
+          "streamUrl": "$playBackUrlThree"
+        },
+        {
           "id": "vid_elephants",
           "title": "Elephants Dream",
           "subtitle": "Sci‑Fi Short",
@@ -90,12 +97,18 @@ object MockData {
       ]
     },
     {
+      "railId": "fav_landscape",
+      "title": "Favorite Contents",
+      "layoutType": "FAV_LANDSCAPE",
+      "items": []
+    },
+    {
       "railId": "popular_landscape",
       "title": "Popular Multi-Audio Streams (Landscape)",
       "layoutType": "LANDSCAPE",
       "items": [
         {
-          "id": "vid_elephants",
+          "id": "vid_elephantss",
           "title": "Apple Advanced HLS (Multi-Audio & Subtitles)",
           "subtitle": "Test Audio & Subtitle Track Selector",
           "imageUrl": "$urlOne",
@@ -116,14 +129,14 @@ object MockData {
           "streamUrl": "$playBackUrl"
         },
         {
-          "id": "vid_bipwat_one",
+          "id": "vid_bipwat_ones",
           "title": "Water Advanced HLS (Multi-Audio & Subtitles)",
           "subtitle": "Test Audio & Subtitle Track Selector",
           "imageUrl": "$urlThreLand",
           "streamUrl": "$playBackUrlFour"
         },
         {
-          "id": "vid_bipwat_two",
+          "id": "vid_bipwat_twos",
           "title": "Blazes",
           "subtitle": "Test Audio & Subtitle Track Selector",
           "imageUrl": "$urlThreLand",

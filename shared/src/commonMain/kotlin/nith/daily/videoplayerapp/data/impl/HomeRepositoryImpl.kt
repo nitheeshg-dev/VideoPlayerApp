@@ -25,7 +25,7 @@ class HomeRepositoryImpl( private val json: Json) : HomeRepository {
                 CarouselSection(
                     railId = dto.railId,
                     title = dto.title,
-                    layoutType = SectionType.valueOf(dto.layoutType),
+                    layoutType = runCatching { SectionType.valueOf(dto.layoutType) }.getOrDefault(SectionType.LANDSCAPE),
                     items = dto.items.map { itemDto ->
                         CarouselItem(
                             id = itemDto.id,

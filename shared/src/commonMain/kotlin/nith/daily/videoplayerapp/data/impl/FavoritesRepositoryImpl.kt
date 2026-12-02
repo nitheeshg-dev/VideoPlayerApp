@@ -11,11 +11,13 @@ class FavoritesRepositoryImpl(private val dao: FavouriteDao) : FavoritesReposito
     override fun observeFavorites(): Flow<Set<String>> =
         dao.observeAll().map { list -> list.map { it.vodId }.toSet() }
 
-    override suspend fun toggleFavorite(videoId: String, isFav: Boolean) {
+    override fun observeFavoriteEntities(): Flow<List<FavouriteEntity>> = dao.observeAll()
+
+    override suspend fun toggleFavorite(favInfo: FavouriteEntity, isFav: Boolean) {
         if (isFav) {
-            dao.delete(videoId)
+            dao.delete(favInfo.vodId)
         } else {
-            dao.upsert(FavouriteEntity(vodId = videoId))
+            dao.upsert(favInfo)
         }
     }
 }

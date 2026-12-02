@@ -8,7 +8,10 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import nith.daily.videoplayerapp.data.CarouselItem
 import nith.daily.videoplayerapp.data.CarouselSection
+import nith.daily.videoplayerapp.data.SectionType
+import nith.daily.videoplayerapp.data.local.db.FavouriteEntity
 import nith.daily.videoplayerapp.data.usecase.GetHomeCarouselsUseCase
 import nith.daily.videoplayerapp.data.usecase.ObserveFavoritesUseCase
 import nith.daily.videoplayerapp.data.usecase.ObserveResumePositionsUseCase
@@ -19,6 +22,7 @@ sealed interface HomeUiState {
     data class Success(val carousels: List<CarouselSection>) : HomeUiState
     data class Error(val message: String) : HomeUiState
 }
+
 class HomeViewModel(
     getHomeCarouselsUseCase: GetHomeCarouselsUseCase,
     observeFavoritesUseCase: ObserveFavoritesUseCase,
@@ -29,16 +33,33 @@ class HomeViewModel(
         getHomeCarouselsUseCase(),
         observeFavoritesUseCase(),
         observeResumePositionsUseCase()
-    ) { staticCarousels, favoriteIds, resumeMap ->
-        val enriched = staticCarousels.map { section ->
-            section.copy(
-                items = section.items.map { card ->
-                    card.copy(
-                        isFavorite = favoriteIds.contains(card.id),
-                        resumePositionMs = resumeMap[card.id] ?: 0L
-                    )
-                }
+    ) { staticCarousels, favoriteEntities, resumeMap ->
+        val favoriteIds = favoriteEntities.map { it.vodId }.toSet()
+        val favItems = favoriteEntities.map { fav ->
+            CarouselItem(
+                id = fav.vodId,
+                title = fav.title,
+                subTitle = "",
+                imageUrl = fav.posterUrl,
+                streamUrl = fav.playBackUrl,
+                isFavorite = true,
+                resumePositionMs = resumeMap[fav.vodId] ?: 0L
             )
+        }
+
+        val enriched = staticCarousels.map { section ->
+            if (section.layoutType == SectionType.FAV_LANDSCAPE) {
+                section.copy(items = favItems)
+            } else {
+                section.copy(
+                    items = section.items.map { card ->
+                        card.copy(
+                            isFavorite = favoriteIds.contains(card.id),
+                            resumePositionMs = resumeMap[card.id] ?: 0L
+                        )
+                    }
+                )
+            }
         }
         HomeUiState.Success(enriched) as HomeUiState
     }.catch {
@@ -48,7 +69,8 @@ class HomeViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = HomeUiState.Loading
     )
-    fun onToggleFavorite(videoId: String, isFav: Boolean) {
-        viewModelScope.launch { toggleFavoriteUseCase(videoId, isFav) }
+
+    fun onToggleFavorite(favInfo: FavouriteEntity, isFav: Boolean) {
+        viewModelScope.launch { toggleFavoriteUseCase(favInfo, isFav) }
     }
 }

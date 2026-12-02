@@ -13,10 +13,10 @@ class PlaybackPrefs(private val store: DataStore<Preferences>) {
     fun getDurationList() :Flow<Map<String, Long>> = store.data.map{preferences ->
         preferences.asMap().filterKeys {preferencesKey ->
             preferencesKey.name.startsWith("pos_")
-        }.mapKeys { (key, value) ->
+        }.mapKeys { (key, _) ->
             key.name.removePrefix("pos_")
         }.mapValues { (_, value) ->
-            value as Long
+            (value as? Long) ?: 0L
         }
     }
     fun position(id: String): Flow<Long> = store.data.map { it[key(id)] ?: 0L }

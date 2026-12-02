@@ -7,5 +7,6 @@ import androidx.room.PrimaryKey
 data class FavouriteEntity(
     @PrimaryKey val vodId: String,
     val title: String = "",
-    val posterUrl: String = ""
+    val posterUrl: String = "",
+    val playBackUrl:String = ""
 )
