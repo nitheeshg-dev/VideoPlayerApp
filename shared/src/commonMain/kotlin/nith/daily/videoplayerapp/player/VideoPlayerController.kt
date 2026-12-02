@@ -13,6 +13,7 @@ interface VideoPlayerController {
     val durationMs: Long
     val availableQualities: List<VideoQuality>
     val availableSubtitles: List<SubtitleTrack>
+    var onError: ((String) -> Unit)?
     fun load(url: String, startMs: Long)
     fun play()
     fun pause()

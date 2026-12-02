@@ -2,4 +2,10 @@
 <resources>
     <string name="off_text">Off</string>
     <string name="auto_text">Auto</string>
+    <string name="http_error_text">HTTP Error: %1$d (%2$s)</string>
+    <string name="network_error_text">Connect the Internet</string>
+    <string name="playback_error_occurred_text">Playback error occurred</string>
+    <string name="playererror_text">PlayerError: %1$s</string>
+    <string name="unable_to_resolve_host_text">Unable to resolve host</string>
+    <string name="no_address_associated_with_hostname_text">No address associated with hostname</string>
 </resources>

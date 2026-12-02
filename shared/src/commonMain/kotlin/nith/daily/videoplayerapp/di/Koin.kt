@@ -35,7 +35,7 @@ val viewModelModule = module {
 
 val repositoryModule = module {
     single<HomeRepository> {
-        HomeRepositoryImpl()
+        HomeRepositoryImpl(get())
     }
     single<FavoritesRepository> {
         FavoritesRepositoryImpl(get())
@@ -49,6 +49,11 @@ val repositoryModule = module {
     }
     single {
         PlaybackPrefs(get())
+    }
+    single<Json> {
+        Json {
+            ignoreUnknownKeys = true
+        }
     }
 }
 
@@ -64,7 +69,6 @@ val dataModule = module {
         val json = Json { ignoreUnknownKeys = true }
         HttpClient {
             install(ContentNegotiation) {
-                // TODO Fix API so it serves application/json
                 json(json, contentType = ContentType.Any)
             }
         }

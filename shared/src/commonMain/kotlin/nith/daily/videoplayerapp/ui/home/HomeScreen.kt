@@ -213,16 +213,20 @@ private fun Rail(
         ) {
             items(section.items, key = { it.id ?: "0" }) { item ->
                 Column(
-                    Modifier.width(cardWidth).clickable {
-                        onClick(
-                            AppRoute.Player(
-                                videoId = item.id ?: "",
-                                title = item.title ?: "",
-                                streamUrl = item.streamUrl ?: "",
-                                startPositionMs = item.resumePositionMs
+                    Modifier.width(cardWidth).clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {
+                            onClick(
+                                AppRoute.Player(
+                                    videoId = item.id ?: "",
+                                    title = item.title ?: "",
+                                    streamUrl = item.streamUrl ?: "",
+                                    startPositionMs = item.resumePositionMs
+                                )
                             )
-                        )
-                    }) {
+                        })
+                ) {
                     Box {
                         AsyncImage(
                             item.imageUrl, item.title,
@@ -237,9 +241,11 @@ private fun Rail(
                                 Res.drawable.ic_favorite_unselect),
                             contentDescription = null,
                             modifier = Modifier.align(Alignment.TopEnd)
-                                .offset(x = ((-6).dp), y = 2.dp).clickable {
-                                    onFavoriteClick(item.id ?: "", item.isFavorite)
-                                },
+                                .offset(x = ((-6).dp), y = 2.dp).clickable(
+                                    interactionSource = remember { MutableInteractionSource() },indication = null,
+                                    onClick = {
+                                        onFavoriteClick(item.id ?: "", item.isFavorite)
+                                    }),
                             tint = Color.Unspecified
                         )
                     }

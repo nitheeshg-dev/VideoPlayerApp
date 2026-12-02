@@ -7,6 +7,7 @@ import nith.daily.videoplayerapp.data.SubtitleTrack
 import nith.daily.videoplayerapp.data.VideoQuality
 
 class IosVideoPlayerController : VideoPlayerController {
+    override var onError: ((String) -> Unit)? = null
     override val isPlaying: Boolean get() = false
     override val isBuffering: Boolean get() = false
     override val positionMs: Long get() = 0L

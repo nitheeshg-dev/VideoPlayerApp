@@ -13,12 +13,12 @@ import nith.daily.videoplayerapp.data.dto.HomeResponseDto
 import nith.daily.videoplayerapp.data.repository.HomeRepository
 import kotlin.time.Duration.Companion.milliseconds
 
-class HomeRepositoryImpl : HomeRepository {
+class HomeRepositoryImpl( private val json: Json) : HomeRepository {
+
     override fun getHomeCarousels(): Flow<List<CarouselSection>> {
 
-        val response = Json {
-            ignoreUnknownKeys = true
-        }.decodeFromString<HomeResponseDto>(homeJson)
+
+        val response = json.decodeFromString<HomeResponseDto>(homeJson)
 
         return flowOf(
             response.carousels.map { dto ->

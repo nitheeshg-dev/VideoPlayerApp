@@ -92,6 +92,13 @@ fun PlayerScreen(
     var isPlayerUiVisible by retain {
         mutableStateOf(false)
     }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(controller) {
+        controller.onError = { msg ->
+            errorMessage = msg
+            isBuffering = false
+        }
+    }
     val setFullscreen = rememberFullscreenHandler()
     LaunchedEffect(isFullscreen) {
         setFullscreen(isFullscreen)
@@ -197,6 +204,36 @@ fun PlayerScreen(
                 )
             }
         }
+        if (errorMessage != null) {
+            Box(
+                Modifier.fillMaxSize().background(Color.Black.copy(0.85f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.padding(24.dp)
+                ) {
+                    Text(
+                        text = "Playback Failed",
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Text(
+                        text = errorMessage ?: "",
+                        color = Color.LightGray,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    FilledIconButton(onClick = {
+                        errorMessage = null
+                        isBuffering = true
+                        controller.load(player.streamUrl, player.startPositionMs)
+                    }, modifier = Modifier.width(80.dp)) {
+                        Text("Retry")
+                    }
+                }
+            }
+        }
         if (isPlayerUiVisible) {
             IconButton(
                 onClick = {
@@ -215,7 +252,7 @@ fun PlayerScreen(
             }
         }
         AnimatedVisibility(
-            visible = isPlayerUiVisible,
+            visible = isPlayerUiVisible && errorMessage == null,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.Center)

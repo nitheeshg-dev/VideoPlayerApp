@@ -31,6 +31,7 @@ class PlayerViewModelTest {
         override val durationMs: Long = 1000L
         override val availableQualities: List<VideoQuality> = emptyList()
         override val availableSubtitles: List<SubtitleTrack> = emptyList()
+        override var onError: ((String) -> Unit)? = null
 
         override fun load(url: String, startMs: Long) {}
         override fun play() {}

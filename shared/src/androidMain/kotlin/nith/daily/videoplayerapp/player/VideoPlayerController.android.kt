@@ -19,9 +19,56 @@ import androidx.media3.ui.PlayerView
 import nith.daily.videoplayerapp.data.SubtitleTrack
 import nith.daily.videoplayerapp.data.VideoQuality
 import nith.daily.videoplayerapp.shared.R
+import java.net.UnknownHostException
+
+private fun Throwable.findCause(predicate: (Throwable) -> Boolean): Throwable? {
+    var current: Throwable? = this
+    while (current != null) {
+        if (predicate(current)) return current
+        current = current.cause
+    }
+    return null
+}
 
 class AndroidVideoPlayerController(private val appContext: Context) : VideoPlayerController {
-    val player = ExoPlayer.Builder(appContext).build()
+    override var onError: ((String) -> Unit)? = null
+
+    val player = ExoPlayer.Builder(appContext).build().apply {
+        addListener(object : Player.Listener {
+            @OptIn(UnstableApi::class)
+            override fun onPlayerError(error: PlaybackException) {
+
+                val isUnknownHost = error.findCause {
+                    it is UnknownHostException ||
+                    it.message?.contains(appContext.getString(R.string.unable_to_resolve_host_text), ignoreCase = true) == true ||
+                    it.message?.contains(appContext.getString(R.string.no_address_associated_with_hostname_text), ignoreCase = true) == true
+                } != null ||
+                error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+                error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
+
+                val invalidResponseException = error.findCause {
+                    it is HttpDataSource.InvalidResponseCodeException
+                } as? HttpDataSource.InvalidResponseCodeException
+
+                val errorMsg = when {
+                    isUnknownHost -> {
+                        appContext.getString(R.string.network_error_text)
+                    }
+
+                    invalidResponseException != null -> {
+                        appContext.getString(R.string.http_error_text, invalidResponseException.responseCode, invalidResponseException.message)
+                    }
+
+                    else -> {
+                        error.message ?: appContext.getString(R.string.playback_error_occurred_text)
+                    }
+                }
+                println(appContext.getString(R.string.playererror_text, errorMsg))
+                error.printStackTrace()
+                onError?.invoke(errorMsg)
+            }
+        })
+    }
     private var isReleased = false
 
     override val isPlaying: Boolean
@@ -34,25 +81,6 @@ class AndroidVideoPlayerController(private val appContext: Context) : VideoPlaye
             return state == Player.STATE_BUFFERING ||
                    (state == Player.STATE_IDLE && player.playWhenReady)
         }
-
-    fun errorDetails(){
-        player.addListener(
-            object : Player.Listener {
-                @OptIn(UnstableApi::class)
-                override fun onPlayerError(error: PlaybackException) {
-                    val cause = error.cause
-
-                    if (cause is HttpDataSource.InvalidResponseCodeException) {
-                        println("HTTP Code: ${cause.responseCode}")
-                        println("Headers: ${cause.headerFields}")
-                    }
-
-                    error.printStackTrace()
-                }
-            }
-        )
-
-    }
 
     override val positionMs: Long
         get() = if (isReleased) 0L else player.currentPosition
