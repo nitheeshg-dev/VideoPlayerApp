@@ -10,4 +10,8 @@ class GetHomeCarouselsUseCase(
     operator fun invoke(): Flow<List<CarouselSection>> {
         return homeRepository.getHomeCarousels()
     }
+
+    suspend fun refreshHomeCarousel() {
+        homeRepository.refreshHomeCarousels()
+    }
 }

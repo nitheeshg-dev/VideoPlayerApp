@@ -5,4 +5,5 @@ import nith.daily.videoplayerapp.data.CarouselSection
 
 interface HomeRepository {
     fun getHomeCarousels(): Flow<List<CarouselSection>>
+    suspend fun refreshHomeCarousels()
 }

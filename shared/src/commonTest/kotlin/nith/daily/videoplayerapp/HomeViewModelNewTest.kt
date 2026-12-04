@@ -27,12 +27,14 @@ class HomeViewModelNewTest {
 
     private class FakeHomeRepository(private val sections: List<CarouselSection>) : HomeRepository {
         override fun getHomeCarousels(): Flow<List<CarouselSection>> = flowOf(sections)
+        override suspend fun refreshHomeCarousels() {}
     }
 
     private class FakeErrorHomeRepository : HomeRepository {
         override fun getHomeCarousels(): Flow<List<CarouselSection>> = flow {
             throw RuntimeException("Failed to load carousels")
         }
+        override suspend fun refreshHomeCarousels() {}
     }
 
     private class FakeFavoritesRepository : FavoritesRepository {

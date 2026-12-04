@@ -24,7 +24,7 @@ sealed interface HomeUiState {
 }
 
 class HomeViewModel(
-    getHomeCarouselsUseCase: GetHomeCarouselsUseCase,
+    private val getHomeCarouselsUseCase: GetHomeCarouselsUseCase,
     observeFavoritesUseCase: ObserveFavoritesUseCase,
     observeResumePositionsUseCase: ObserveResumePositionsUseCase,
     private val toggleFavoriteUseCase: ToggleFavoriteUseCase
@@ -69,6 +69,12 @@ class HomeViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = HomeUiState.Loading
     )
+
+    fun refreshHomeCarousel() {
+        viewModelScope.launch {
+            getHomeCarouselsUseCase.refreshHomeCarousel()
+        }
+    }
 
     fun onToggleFavorite(favInfo: FavouriteEntity, isFav: Boolean) {
         viewModelScope.launch { toggleFavoriteUseCase(favInfo, isFav) }

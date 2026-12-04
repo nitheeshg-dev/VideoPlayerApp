@@ -8,6 +8,7 @@ import kotlinx.serialization.json.Json
 import nith.daily.videoplayerapp.data.impl.FavoritesRepositoryImpl
 import nith.daily.videoplayerapp.data.impl.HomeRepositoryImpl
 import nith.daily.videoplayerapp.data.impl.PlaybackRepositoryImpl
+import nith.daily.videoplayerapp.data.impl.RailsApi
 import nith.daily.videoplayerapp.data.local.db.AppDatabase
 import nith.daily.videoplayerapp.data.local.db.FavouriteDao
 import nith.daily.videoplayerapp.data.local.pref.PlaybackPrefs
@@ -35,7 +36,7 @@ val viewModelModule = module {
 
 val repositoryModule = module {
     single<HomeRepository> {
-        HomeRepositoryImpl(get())
+        HomeRepositoryImpl(get(), get())
     }
     single<FavoritesRepository> {
         FavoritesRepositoryImpl(get())
@@ -54,6 +55,12 @@ val repositoryModule = module {
         Json {
             ignoreUnknownKeys = true
         }
+    }
+    single {
+        HttpClient()
+    }
+    single {
+        RailsApi(get())
     }
 }
 

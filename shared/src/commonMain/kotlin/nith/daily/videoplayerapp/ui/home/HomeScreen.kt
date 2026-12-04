@@ -62,8 +62,12 @@ fun HomeScreen(
     onItemClick: (AppRoute.Player) -> Unit,
     homeViewModel: HomeViewModel = koinViewModel()
 ) {
+    LaunchedEffect(Unit) {
+        homeViewModel.refreshHomeCarousel()
+    }
+
     val state by homeViewModel.uiState.collectAsState()
-    when (state) {
+    when (val currentState = state) {
         HomeUiState.Loading -> {
             Box(Modifier.fillMaxSize(), Alignment.Center) {
                 CircularProgressIndicator(
@@ -88,9 +92,8 @@ fun HomeScreen(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.error
                     )
-                    println("nitheeshasasa ${(state as HomeUiState.Error).message}")
                     Text(
-                        text = (state as HomeUiState.Error).message,
+                        text = currentState.message,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -105,9 +108,8 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
                 items(
-                    (state as HomeUiState.Success).carousels,
+                    currentState.carousels,
                     key = { it.railId ?: "" }) { section ->
-                    println("nitheeshasasa > ${section.layoutType}")
                     when (section.layoutType) {
                         SectionType.HERO_BANNER -> Banner(section.items, onItemClick)
                         SectionType.LANDSCAPE -> Rail(
